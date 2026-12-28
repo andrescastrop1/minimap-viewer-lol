@@ -6,7 +6,9 @@ exported match data. No install, no server, no build step: open the HTML file an
 Built as a coaching tool for reviewing scrims and competitive matches, where the useful
 question is usually *where was everyone, and when* — something a stat sheet cannot answer.
 
-![Minimap Viewer replaying a match at 15:12 — match header, both team scoreboards with items and runes, build orders, objective timers and the minimap](screenshot.png)
+![Minimap Viewer replaying a match: champions, wards and objectives moving on the minimap, with both scoreboards and the jungle role filter](demo.gif)
+
+*Demo match, sped up.*
 
 ## Features
 
@@ -37,10 +39,18 @@ question is usually *where was everyone, and when* — something a stat sheet ca
 Or download `index.html` and open it locally — it is one self-contained file and runs
 straight from the filesystem, no server needed.
 
-Either way, click **Select .jsonl** and choose your match file.
+**No match file? Click "Load demo match"** to try the viewer with
+[`sample-match.jsonl.gz`](sample-match.jsonl.gz), a full 29-minute game with player names and
+account data removed.
 
-**Input format: a `.jsonl` file** (JSON Lines — one JSON object per line) containing the
-match timeline. This is what the viewer expects; a plain `.json` match export will not load.
+To load your own, click **Select .jsonl** and choose your match file, or drag it onto the page.
+
+**Input format: Riot Live Events, as a `.jsonl` file** (JSON Lines — one JSON object per line,
+each with an `rfc461Schema` field such as `game_info`, `stats_update` or `champion_kill`).
+A gzipped `.jsonl.gz` works too. Replay files (`.rofl`) from the game client do not. Unzip the
+sample to see the exact fields the viewer reads.
+
+**Keyboard:** `Space` play/pause · `←` `→` 5 seconds · `Shift` + `←` `→` 30 seconds
 
 ## Technical notes
 
