@@ -907,6 +907,123 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
 
 /* Scoreboard gold: current in hand, total earned in brackets */
 .lp-gold{color:var(--gold);white-space:nowrap}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   MATCH LAYOUT — one screen, three columns that start and end together.
+   Heads share one height and the objective strip never changes size, so
+   nothing moves while the match plays.
+   ═══════════════════════════════════════════════════════════════════════ */
+:root{
+  --txt3:#7f8696;
+  --head:52px;
+  /* The map takes the height left over by the header, heads and controls */
+  --map:clamp(480px,calc(100vh - 328px),640px);
+}
+.results{max-width:1640px;padding:16px 24px 40px;gap:16px}
+.results-main{grid-template-columns:minmax(290px,1fr) var(--map) minmax(290px,1fr);gap:16px;align-items:stretch}
+.map-wrap{width:100%;max-width:none}
+
+/* Match facts and the file loader live in the header once a match is open */
+.hdr-match{display:none;align-items:center;gap:20px;flex:1;min-width:0}
+body:has(.results.show) .hdr-match{display:flex}
+body:has(.results.show) .header-tag{display:none}
+.hdr-match .info-grid{display:flex;gap:22px;background:none;border:none;overflow:visible}
+.hdr-match .info-card{flex:none;display:flex;align-items:baseline;gap:7px;padding:0;border:none}
+.hdr-match .info-card .lbl{margin:0;font-size:10px;letter-spacing:1.2px}
+.hdr-match .info-card .val{font-size:18px;white-space:nowrap}
+.hdr-match .compact-drop{
+  margin-left:auto;flex-direction:row;gap:10px;padding:0;
+  background:none!important;border:none!important;
+}
+.hdr-match .dz-badge{margin:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hdr-match .btn-primary{margin:0;padding:8px 18px;font-size:12px;font-weight:500;letter-spacing:.3px;text-transform:none;background:transparent;border:1px solid var(--line2);color:var(--txt2)}
+.hdr-match .btn-primary:hover{background:var(--surface2);border-color:var(--line3);color:var(--txt)}
+.hdr-match + .back-btn{margin-left:0}
+
+/* Every head: same height, same padding */
+.live-team-head,.map-panel-head,.panel-head{
+  box-sizing:border-box;height:var(--head);padding:0 16px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.live-team-head{font-size:17px;letter-spacing:1.4px;color:var(--txt)}
+.red-side .live-team-head{box-shadow:inset 3px 0 0 var(--red)}
+.map-panel-head .role-filter{padding:0;border:none;gap:5px;flex-wrap:nowrap}
+.map-panel-head .role-btn{padding:6px 11px;letter-spacing:.8px;color:var(--txt2)}
+.map-panel-head .role-btn.active{color:#12100b}
+.map-stat{font-size:24px;font-variant-numeric:tabular-nums}
+
+/* Side columns take the map panel's height; the build list scrolls inside */
+.team-col{gap:16px;height:0;min-height:100%}
+.team-col .live-team-panel{flex:none}
+.team-col .build-panel{flex:1;min-height:0;display:flex;flex-direction:column}
+.build-panel .panel-head{flex:none}
+.build-sel{padding:12px 16px 0;flex:none}
+.build-gold{padding:10px 16px 0;flex:none}
+.build-list{
+  flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));
+  gap:8px 4px;padding:12px 16px;align-content:start;
+}
+.bi{line-height:1;gap:3px}
+.bi i,.bi u{font-size:9px;margin:0}
+.bi.future{opacity:.22}
+
+/* Player rows: name, health, KDA + CS, gold. Gold on its own line, so a long
+   number is never cut off by the items */
+.lp-row{box-sizing:border-box;height:clamp(66px,8.5vh,78px);padding:0 14px;gap:10px;align-items:center}
+.lp-info{min-width:0;flex:1;display:block}
+.lp-hp{height:3px;margin:4px 0 5px;border-radius:2px}
+.lp-stats{flex-wrap:wrap;gap:3px 9px;font-size:11px;line-height:1.1}
+.lp-gold{flex-basis:100%}
+.lp-name{font-size:13px;line-height:1.15}
+
+/* Objective strip: fixed height, whatever it has to say */
+.obj-hud{grid-template-columns:1fr 1fr 1.35fr;height:98px}
+.obj-card{min-height:0;height:100%;box-sizing:border-box;padding:12px 14px 10px;grid-template-rows:16px 1fr;overflow:hidden}
+.obj-pit{margin:0;height:16px;letter-spacing:1.2px;white-space:nowrap}
+.obj-souls{row-gap:0;align-content:stretch}
+.soul-rows{display:flex;flex-direction:column;justify-content:center;gap:6px}
+.dstack{height:16px}
+.dpip{min-width:21px;padding:0 1px;box-sizing:border-box}
+.dside{width:28px;letter-spacing:.4px}
+.obj-souls{padding-left:12px;padding-right:12px}
+.obj-pit .soul-badge{margin-left:auto;padding:2px 6px;letter-spacing:.6px;line-height:1}
+.dstack .bounty-badge{margin-left:auto;padding:2px 4px;font-size:8px;letter-spacing:.3px;line-height:1}
+.replay-bar{box-sizing:border-box;height:58px;padding:0 14px}
+.replay-row{height:100%;flex-wrap:nowrap;gap:10px}
+.replay-time{white-space:nowrap}
+.obj-prev{padding:2px 5px;letter-spacing:.2px}
+
+/* Medium: map on top, the two teams side by side under it */
+@media (max-width:1180px){
+  .results-main{grid-template-columns:1fr 1fr;justify-items:stretch}
+  .map-wrap{grid-column:1/-1;order:-1;max-width:var(--map);margin:0 auto}
+  .team-col{height:auto;min-height:0;max-width:none;width:auto}
+  .hdr-match .info-card .lbl{display:none}
+  .hdr-match .info-grid{gap:14px}
+}
+/* Phone: one column */
+@media (max-width:720px){
+  header{height:auto;min-height:56px;padding:8px 14px;gap:10px;flex-wrap:wrap}
+  .brand-sub,.header-divider,.hdr-match .dz-badge{display:none}
+  .results{padding:12px}
+  .results-main{grid-template-columns:minmax(0,1fr)}
+  .map-panel-head{padding:0 10px}
+  .map-panel-head .role-btn{padding:5px 7px;letter-spacing:.3px}
+  .map-stat{font-size:20px}
+  #mapCanvas{width:100%!important;height:auto!important}
+  .obj-hud{grid-template-columns:1fr 1fr;height:auto}
+  .obj-card{height:88px}
+  .obj-souls{grid-column:1/-1}
+  .replay-row{gap:7px}
+  .replay-toggle{display:none}
+  .replay-btn{min-width:0;padding:0}
+  .replay-select{padding:6px 4px}
+  .replay-time{font-size:12px}
+  #replayScrubber{min-width:60px!important}
+  .hdr-match{flex:1 0 100%;order:3}
+  a.back-btn{display:none!important}
+}
 </style>
 </head>
 <body>
@@ -922,6 +1039,13 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
   </div>
   <div class="header-divider"></div>
   <span class="header-tag">Replay Analytics</span>
+  <div class="hdr-match">
+    <div class="info-grid" id="infoGrid"></div>
+    <div class="compact-drop" id="dropZoneJSONL" title="Click or drop a match file">
+      <div class="dz-badge" id="badgeJSONLCompact">Loaded ✓</div>
+      <label class="btn-primary" for="fileJSONL" style="cursor:pointer">Open file</label>
+    </div>
+  </div>
   <a class="back-btn" id="backBtn" style="display:none" target="_blank" rel="noopener"
      title="Opens a second tab so this analysis stays open">New analysis ↗</a>
 </header>
@@ -948,7 +1072,7 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
     <div class="lf-corner lf-tr"></div>
     <div class="lf-corner lf-bl"></div>
     <div class="lf-corner lf-br"></div>
-    <img class="demo-gif" id="demoGif" src="demo.gif" width="1000" height="660"
+    <img class="demo-gif" id="demoGif" src="demo.gif" width="1000" height="607"
          alt="Preview: a match replaying on the minimap" title="Load demo match"
          onerror="this.style.display='none'">
     <div class="drop-body">
@@ -964,9 +1088,6 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
 
 <!-- Results (visible solo cuando el archivo está cargado) -->
 <div class="results" id="results">
-
-  <!-- Info bar -->
-  <div class="info-grid" id="infoGrid"></div>
 
   <!-- 3-column main area: Blue | Map | Red -->
   <div class="results-main">
@@ -995,20 +1116,17 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
     <div class="map-wrap">
       <div class="map-panel">
       <div class="map-panel-head">
+        <div class="role-filter" id="roleFilter">
+        <button class="role-btn active" data-role="" onclick="setRoleFilter(null)">ALL</button>
+        <button class="role-btn" data-role="TOP" onclick="setRoleFilter('TOP')">TOP</button>
+        <button class="role-btn" data-role="JUNGLE" onclick="setRoleFilter('JUNGLE')" title="Jungle">JNG</button>
+        <button class="role-btn" data-role="MIDDLE" onclick="setRoleFilter('MIDDLE')">MID</button>
+        <button class="role-btn" data-role="BOTTOM" onclick="setRoleFilter('BOTTOM')">ADC</button>
+        <button class="role-btn" data-role="SUPPORT" onclick="setRoleFilter('SUPPORT')" title="Support">SUP</button>
+        </div>
         <span class="map-stat" id="mapStat">—</span>
       </div>
-      <div class="role-filter" id="roleFilter">
-        <span class="role-filter-label">Role</span>
-        <button class="role-btn active" data-role="" onclick="setRoleFilter(null)">All</button>
-        <button class="role-btn" data-role="TOP" onclick="setRoleFilter('TOP')">Top</button>
-        <button class="role-btn" data-role="JUNGLE" onclick="setRoleFilter('JUNGLE')">Jungle</button>
-        <button class="role-btn" data-role="MIDDLE" onclick="setRoleFilter('MIDDLE')">Mid</button>
-        <button class="role-btn" data-role="BOTTOM" onclick="setRoleFilter('BOTTOM')">ADC</button>
-        <button class="role-btn" data-role="SUPPORT" onclick="setRoleFilter('SUPPORT')">Support</button>
-      </div>
       <canvas id="mapCanvas" width="580" height="580"></canvas>
-      <!-- Live objective timers, read straight from the file's queued_* events -->
-      <div class="obj-hud" id="objHud"></div>
       <!-- Replay controls (shown only with Live Events data) -->
       <div class="replay-bar" id="replayBar">
         <div class="replay-row">
@@ -1028,16 +1146,8 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
           <label class="replay-toggle"><input type="checkbox" id="chkTrail" onchange="replayShowTrail=this.checked;drawReplayFrame(replayIdx)"> Trail</label>
         </div>
       </div>
-      <!-- File loader below map -->
-      <div style="padding:8px 12px;border-top:1px solid #161616;display:flex;align-items:center;gap:10px;background:#0a0a0a">
-        <span style="flex:1"></span>
-        <div class="compact-drop" id="dropZoneJSONL" style="flex-direction:row;padding:6px 12px;border-radius:6px;gap:8px">
-          <div class="compact-drop-icon" style="font-size:16px">📊</div>
-          <div class="compact-drop-title" style="font-size:11px">Live Events</div>
-          <div class="dz-badge" id="badgeJSONLCompact" style="margin:0">Loaded ✓</div>
-          <label class="btn-primary" for="fileJSONL" style="cursor:pointer;font-size:10px;padding:4px 10px;margin:0">Select</label>
-        </div>
-      </div>
+      <!-- Live objective timers, read straight from the file's queued_* events -->
+      <div class="obj-hud" id="objHud"></div>
     </div>
     </div><!-- end .map-wrap -->
 
@@ -1045,8 +1155,8 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
     <div class="team-col">
       <div class="live-team-panel red-side">
         <div class="live-team-head">
-          <span class="live-team-score" id="liveKillsRed">0</span>
           <span>Red Team</span>
+          <span class="live-team-score" id="liveKillsRed">0</span>
         </div>
         <div id="liveTeam200"></div>
       </div>
@@ -4099,6 +4209,9 @@ function renderObjectiveHud(t) {
   // Dragon stacks + soul race
   const stacks = objDragonStacksAt(t);
   const soul   = objSoulAt(t);
+  const bounty = objBountyActiveAt(t);
+  const bountyFor = side => bounty && bounty.teamID === side
+    ? '<span class="bounty-badge" title="Objective bounty active">BOUNTY</span>' : '';
   const stackRow = side => {
     const arr = stacks[side] || [];
     const pips = Array.from({ length: 4 }, (_, i) => {
@@ -4109,7 +4222,7 @@ function renderObjectiveHud(t) {
     }).join('');
     const extra = arr.length > 4 ? `<span class="dmore">+${arr.length - 4}</span>` : '';
     return `<div class="dstack ${_teamCls(side)}">
-              <span class="dside">${side === 100 ? 'BLUE' : 'RED'}</span>${pips}${extra}
+              <span class="dside">${side === 100 ? 'BLUE' : 'RED'}</span>${pips}${extra}${bountyFor(side)}
             </div>`;
   };
 
@@ -4123,17 +4236,12 @@ function renderObjectiveHud(t) {
         return `<div class="soul-badge pending">SOUL IN ${Math.max(0, 4 - lead)}</div>`;
       })();
 
-  const bounty = objBountyActiveAt(t);
-  const bountyHtml = bounty
-    ? `<div class="bounty-badge ${_teamCls(bounty.teamID)}">BOUNTY ACTIVE</div>` : '';
-
   host.innerHTML =
-    card('dragonpit', 'DRAGON PIT') +
-    card('baronpit',  'BARON PIT') +
+    card('dragonpit', 'DRAGON') +
+    card('baronpit',  'BARON') +
     `<div class="obj-card obj-souls">
-       <div class="obj-pit">SOUL RACE</div>
-       ${stackRow(100)}${stackRow(200)}
-       <div class="soul-row">${soulHtml}${bountyHtml}</div>
+       <div class="obj-pit">SOUL RACE${soulHtml}</div>
+       <div class="soul-rows">${stackRow(100)}${stackRow(200)}</div>
      </div>`;
 }
 

@@ -15,7 +15,7 @@ question is usually *where was everyone, and when* — something a stat sheet ca
 **On the map**
 
 - **Timeline playback** with play/stop, rewind, a scrubber and speed control up to 10x
-- **Player positions by role**, filtered by Top / Jungle / Mid / ADC / Support, or all at once
+- **Player positions by role**, filtered by TOP / JNG / MID / ADC / SUP, or all at once
 - **Movement trails**, so you can see where a player came from, not just where they are
 - **Live map state** as the timeline advances — turrets, turret plates, inhibitors and nexus
   are drawn only while they are still standing
