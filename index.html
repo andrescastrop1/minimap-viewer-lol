@@ -1261,7 +1261,6 @@ const TRAP_KEYWORDS   = ['trap', 'mine', 'net', 'shroom', 'mushroom', 'snare', '
 
 function _wardInfo(wardType) {
   if (!wardType) return null;
-  // 'unknown' is not a ward: in one replay all 73 of them were Jhin traps.
   if (wardType === 'unknown') return null;
   if (WARD_WHITELIST.has(wardType)) return WARD_INFO[wardType] ?? { name: wardType, color: '#4ade80', border: '#14532d', r: 5, itemId: 3340 };
   const t = wardType.toLowerCase();
