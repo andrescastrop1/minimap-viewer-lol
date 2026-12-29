@@ -4063,6 +4063,8 @@ function resetUI() {
 // the bot lane quest is done, its slot holds the boots instead of the quest.
 const TRINKET_IDS = new Set([3330, 3340, 3363, 3364, 3513]);
 const QUEST_IDS   = new Set([1200, 1201, 1202, 1203, 1204, 1205, 1206, 1207, 1208, 1209, 1221, 1222]);
+// Data Dragon has one item per quest state; these are the finished ones
+const QUEST_DONE_IDS = new Set([1206, 1207, 1208, 1209, 1221]);
 
 function _splitItems(items) {
   const inv = [...(items || [])];
@@ -4080,15 +4082,26 @@ function _splitItems(items) {
 // Two rows of three items, with the trinket and the quest in a fourth column
 function _itemSlotsHtml(items, ddVer) {
   const { inv, trinket, quest } = _splitItems(items);
-  const slot = (id, cls = '', title = '') => {
-    const tip = title ? ' title="' + title + '"' : '';
-    if (!id) return '<div class="lp-item-empty' + cls + '"' + tip + '></div>';
-    return '<img class="lp-item' + cls + '"' + tip +
+  // The empty title keeps the row's own tooltip from showing over an item
+  const slot = (id, cls = '', kind = 'item') => id
+    ? '<img class="lp-item' + cls + '" data-item="' + id + '" data-kind="' + kind + '" title=""' +
       ' src="https://ddragon.leagueoflegends.com/cdn/' + ddVer + '/img/item/' + id + '.png"' +
-      ' onerror="this.removeAttribute(\'src\')">';
-  };
-  return slot(inv[0]) + slot(inv[1]) + slot(inv[2]) + slot(trinket, ' lp-trinket', 'Trinket') +
-         slot(inv[3]) + slot(inv[4]) + slot(inv[5]) + slot(quest, ' lp-quest', 'Role quest');
+      ' onerror="this.removeAttribute(\'src\')">'
+    : '<div class="lp-item-empty' + cls + '"></div>';
+  return slot(inv[0]) + slot(inv[1]) + slot(inv[2]) + slot(trinket, ' lp-trinket', 'trinket') +
+         slot(inv[3]) + slot(inv[4]) + slot(inv[5]) + slot(quest, ' lp-quest', 'quest');
+}
+
+// Tooltip for an element carrying data-item: what it is and, for quests, the state
+function _itemTip(el) {
+  const id   = +el.dataset.item;
+  const name = _itemNames[id] || 'Item ' + id;
+  const sub  = el.dataset.sub || '';
+  if (el.dataset.kind === 'trinket') return { type: 'Trinket', name, sub, color: '#c8aa6e' };
+  if (el.dataset.kind !== 'quest')   return { type: 'Item',    name, sub, color: '#c8aa6e' };
+  if (!QUEST_IDS.has(id))      return { type: 'Quest slot', name, sub: 'Bot lane quest completed', strong: true, color: '#4ade80' };
+  if (QUEST_DONE_IDS.has(id))  return { type: 'Role quest', name, sub: 'Completed', strong: true, color: '#4ade80' };
+  return { type: 'Role quest', name, sub: 'In progress', strong: true, color: '#fbbf24' };
 }
 
 // ── Live scoreboard ─────────────────────────────────────────
@@ -4418,6 +4431,7 @@ function buildCombatLogs(objs, infoMap, statsFrames) {
 // Item gold costs come from Data Dragon's item.json. `gold.total` is the full
 // build cost (what the shop shows); `gold.base` would only be the last upgrade.
 let _itemGold = {};
+let _itemNames = {};
 let _itemsFetched = false;
 let _itemGoldError = null;   // kept for diagnosis instead of being swallowed
 async function _fetchItemGold() {
@@ -4429,6 +4443,7 @@ async function _fetchItemGold() {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json();
     for (const [id, it] of Object.entries(j.data || {})) {
+      if (it.name) _itemNames[id] = it.name.replace(/<[^>]*>/g, '');
       if (it.gold && typeof it.gold.total === 'number') {
         _itemGold[id] = { t: it.gold.total, b: it.gold.base ?? it.gold.total };
       }
@@ -4506,7 +4521,8 @@ function renderBuildFor(side) {
         const cost = _itemGold[e.itemID]?.t;
         return `<span class="bi${CONSUMABLE_IDS.has(e.itemID) ? ' bi-consum' : ''} future"
                       data-t="${e.gameTime}"
-                      title="${fmtTime(e.gameTime)}${cost != null ? ' \u00b7 ' + cost + 'g' : ''}">
+                      data-item="${e.itemID}"
+                      data-sub="${fmtTime(e.gameTime)}${cost != null ? ' \u00b7 ' + cost + 'g' : ''}">
                   <img src="${_itemUrl(e.itemID)}" onerror="this.style.visibility='hidden'">
                   <i>${fmtTime(e.gameTime)}</i>
                   <u>${cost != null ? cost : '\u2013'}</u>
@@ -4671,6 +4687,7 @@ function renderLiveScores(frame) {
         const verParts = (gameVersion || '14.1').split('.');
         const ddVer = (verParts[0] || '14') + '.' + (verParts[1] || '1') + '.1';
         itemsEl.innerHTML = _itemSlotsHtml(p.items, ddVer);
+        _refreshItemTip();
       }
     }
   }
@@ -4778,10 +4795,50 @@ function _wardAt(cx, cy) {
   return null;
 }
 
+let _refreshItemTip = () => {};
 (function _initMapTooltip() {
   const canvas  = document.getElementById('mapCanvas');
   const tooltip = document.getElementById('mapTooltip');
   if (!canvas || !tooltip) return;
+
+  function _placeTip(tip, clientX, clientY) {
+    document.getElementById('tipType').textContent = tip.type;
+    document.getElementById('tipType').style.color = tip.color;
+    document.getElementById('tipName').textContent = tip.name;
+    document.getElementById('tipSub').textContent  = tip.sub || '';
+    document.getElementById('tipSub').style.display = tip.sub ? '' : 'none';
+    document.getElementById('tipSub').style.color = tip.strong ? tip.color : '';
+    tooltip.style.borderColor = tip.color + '80';
+    tooltip.style.display = 'block';
+    // Keep the tooltip inside the screen
+    const tw = tooltip.offsetWidth, th = tooltip.offsetHeight;
+    let tx = clientX + 14, ty = clientY - 10;
+    if (tx + tw > window.innerWidth)  tx = Math.max(4, clientX - tw - 8);
+    if (ty + th > window.innerHeight) ty = clientY - th - 8;
+    tooltip.style.left = tx + 'px';
+    tooltip.style.top  = ty + 'px';
+  }
+
+  // Items, trinkets and quests, in the scoreboard and in the build order.
+  // Delegated, because their elements are rebuilt while the match plays.
+  let _overItem = false, _itemPt = null;
+  const _hideItemTip = () => { if (_overItem) tooltip.style.display = 'none'; _overItem = false; };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest?.('[data-item]');
+    if (!el) return _hideItemTip();
+    _overItem = true;
+    _itemPt = [e.clientX, e.clientY];
+    _placeTip(_itemTip(el), ..._itemPt);
+  });
+  document.addEventListener('mousemove', e => { if (_overItem) _itemPt = [e.clientX, e.clientY]; }, { passive: true });
+  // The slots under a still pointer can change as the match plays
+  _refreshItemTip = () => {
+    if (!_overItem) return;
+    const el = document.elementFromPoint(..._itemPt)?.closest('[data-item]');
+    if (el) _placeTip(_itemTip(el), ..._itemPt); else _hideItemTip();
+  };
+  document.documentElement.addEventListener('mouseleave', _hideItemTip);
+  window.addEventListener('scroll', _hideItemTip, { passive: true, capture: true });
 
   function _showTip(clientX, clientY) {
     const rect  = canvas.getBoundingClientRect();
@@ -4801,21 +4858,7 @@ function _wardAt(cx, cy) {
 
     const tip = _getTooltip(cx, cy);
     if (tip) {
-      document.getElementById('tipType').textContent = tip.type;
-      document.getElementById('tipType').style.color = tip.color;
-      document.getElementById('tipName').textContent = tip.name;
-      document.getElementById('tipSub').textContent  = tip.sub || '';
-      document.getElementById('tipSub').style.display = tip.sub ? '' : 'none';
-      tooltip.style.borderColor = tip.color + '80';
-      // Keep the tooltip inside the screen
-      const tw = 160, th = 50;
-      const vw = window.innerWidth, vh = window.innerHeight;
-      let tx = clientX + 14, ty = clientY - 10;
-      if (tx + tw > vw) tx = clientX - tw - 8;
-      if (ty + th > vh) ty = clientY - th - 8;
-      tooltip.style.left = tx + 'px';
-      tooltip.style.top  = ty + 'px';
-      tooltip.style.display = 'block';
+      _placeTip(tip, clientX, clientY);
       return true;
     } else {
       tooltip.style.display = 'none';
