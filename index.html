@@ -424,7 +424,7 @@ header::after{
 .role-btn.active{background:rgba(200,170,110,.13);border-color:var(--gold);color:var(--gold)}
 #mapCanvas{display:block}
 
-/* ── OBJECTIVE HUD — the headline of this rebuild ──────────────────────── */
+/* ── Objective HUD ─────────────────────────────────────────────────────── */
 .obj-hud{
   display:grid;grid-template-columns:1fr 1fr 1fr;gap:1px;
   background:var(--line);border-top:1px solid var(--line);
@@ -823,8 +823,8 @@ header::after{display:none}
   letter-spacing:.8px;background:transparent;border:1px solid var(--line2);color:var(--txt3);
 }
 .dz-badge.err{color:#f87171;border-color:#7f1d1d;background:transparent;line-height:1.6}
-.demo-btn{margin-top:14px;padding:6px 10px;background:none;border:0;color:var(--txt2,#9aa4b5);font:inherit;font-size:12.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.demo-btn:hover,.demo-btn:focus-visible{color:var(--txt)}
+.demo-btn{margin-top:14px;padding:11px 18px;background:transparent;border:1px solid var(--gold);border-radius:var(--r);color:var(--gold);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;transition:background .15s,color .15s}
+.demo-btn:hover,.demo-btn:focus-visible{background:var(--gold);color:#12100b}
 .dz-badge.ok{color:var(--blue);border-color:var(--blue-dim);background:transparent}
 .btn-primary{
   border-radius:var(--r);background:var(--gold);color:#12100b;
@@ -881,8 +881,6 @@ button,input,select,textarea{font-family:inherit}
 .lp-row.is-dead .lp-name{color:var(--txt3)}
 .lp-row.is-dead .lp-level,.lp-row.is-dead .lp-ult{opacity:.35}
 
-/* -- Brand mark --------------------------------------------------------- */
-
 /* -- Brand glyph -------------------------------------------------------- */
 .brand-icon{
   width:40px;height:40px;border:none;background:transparent;
@@ -927,12 +925,13 @@ a.back-btn[style*="display:none"],a.back-btn[style*="display: none"]{display:non
 :root{
   --txt3:#7f8696;
   --head:52px;
-  /* The map takes the height left over by the header, heads and controls */
-  --map:clamp(480px,calc(100vh - 328px),640px);
+  /* The map takes the height left over by the header, heads and controls, as
+     long as the side columns keep enough width for a full player row */
+  --map:clamp(480px,min(100vh - 328px,100vw - 760px),640px);
 }
 .results{max-width:1640px;padding:16px 24px 40px;gap:16px}
 .results-main{grid-template-columns:minmax(290px,1fr) var(--map) minmax(290px,1fr);gap:16px;align-items:stretch}
-.map-wrap{width:100%;max-width:none}
+.map-wrap{width:100%;max-width:none;order:0}
 
 /* Match facts and the file loader live in the header once a match is open */
 .hdr-match{display:none;align-items:center;gap:20px;flex:1;min-width:0}
@@ -987,6 +986,10 @@ body:has(.results.show) .header-tag{display:none}
 .lp-stats{flex-wrap:wrap;gap:3px 9px;font-size:11px;line-height:1.1}
 .lp-gold{flex-basis:100%}
 .lp-name{font-size:13px;line-height:1.15}
+.lp-items-wrap{grid-template-columns:repeat(3,26px) 30px}
+.lp-trinket,.lp-quest{margin-left:4px}
+.lp-quest{border-color:var(--gold)}
+.lp-item-empty.lp-quest{opacity:.45}
 
 /* Objective strip: fixed height, whatever it has to say */
 .obj-hud{grid-template-columns:1fr 1fr 1.35fr;height:98px}
@@ -1005,8 +1008,17 @@ body:has(.results.show) .header-tag{display:none}
 .replay-time{white-space:nowrap}
 .obj-prev{padding:2px 5px;letter-spacing:.2px}
 
+/* Tighter player rows when the side columns are at their narrowest */
+@media (max-width:1360px) and (min-width:721px){
+  .lp-row{padding:0 10px;gap:7px}
+  .lp-items-wrap{grid-template-columns:repeat(3,23px) 26px;grid-template-rows:repeat(2,23px)}
+  .lp-item,.lp-item-empty{width:23px;height:23px}
+  .lp-trinket,.lp-quest{margin-left:3px}
+  .lp-stats{column-gap:5px}
+}
 /* Medium: map on top, the two teams side by side under it */
 @media (max-width:1180px){
+  :root{--map:clamp(480px,calc(100vh - 328px),640px)}
   .results-main{grid-template-columns:1fr 1fr;justify-items:stretch}
   .map-wrap{grid-column:1/-1;order:-1;max-width:var(--map);margin:0 auto}
   .team-col{height:auto;min-height:0;max-width:none;width:auto}
@@ -1061,7 +1073,7 @@ body:has(.results.show) .header-tag{display:none}
      title="Opens a second tab so this analysis stays open">New analysis ↗</a>
 </header>
 
-<!-- Progress bar (carga) -->
+<!-- Loading progress bar -->
 <div style="max-width:1200px;margin:0 auto;padding:0 24px">
   <div class="progress-wrap" id="progressWrap">
     <div class="progress-label">
@@ -1097,7 +1109,7 @@ body:has(.results.show) .header-tag{display:none}
   <p class="drop-hint">Drag or select the .jsonl match file</p>
 </div>
 
-<!-- Results (visible solo cuando el archivo está cargado) -->
+<!-- Results (visible only once a file is loaded) -->
 <div class="results" id="results">
 
   <!-- 3-column main area: Blue | Map | Red -->
@@ -1196,7 +1208,6 @@ body:has(.results.show) .header-tag{display:none}
     <canvas id="goldCanvas" width="1180" height="150"></canvas>
   </section>
 
-  <!-- Event feed + team comparison -->
   <!-- Stats table (hidden; kept for JS compat) -->
   <div id="playerTableWrap" style="display:none"></div>
 
@@ -1206,16 +1217,14 @@ body:has(.results.show) .header-tag{display:none}
 'use strict';
 
 // ── Constants ──────────────────────────────────────────────
-// SR coordinate bounds exactos segun hextechdocs.dev/map-data/
-// IMPORTANTE: x e y tienen rangos DISTINTOS (el mapa no es cuadrado en coords)
-// x: -120 a 14870 (rango 14990)
-// y/z: -120 a 14980 (rango 15100)
+// Summoner's Rift coordinate bounds (hextechdocs.dev/map-data).
+// The two axes have different ranges: the map is not square in game units.
 const MAP_X_MIN   = -120;
 const MAP_X_MAX   = 14870;
-const MAP_X_RANGE = MAP_X_MAX - MAP_X_MIN;  // 14990
+const MAP_X_RANGE = MAP_X_MAX - MAP_X_MIN;
 const MAP_Y_MIN   = -120;
 const MAP_Y_MAX   = 14980;
-const MAP_Y_RANGE = MAP_Y_MAX - MAP_Y_MIN;  // 15100
+const MAP_Y_RANGE = MAP_Y_MAX - MAP_Y_MIN;
 const C_SIZE      = 580;   // canvas pixels
 
 
@@ -1254,18 +1263,15 @@ function _wardInfo(wardType) {
   if (!wardType) return null;
   // 'unknown' is not a ward: in one replay all 73 of them were Jhin traps.
   if (wardType === 'unknown') return null;
-  // Direct whitelist match
   if (WARD_WHITELIST.has(wardType)) return WARD_INFO[wardType] ?? { name: wardType, color: '#4ade80', border: '#14532d', r: 5, itemId: 3340 };
   const t = wardType.toLowerCase();
   // Reject anything that looks like a champion trap/ability
   if (TRAP_KEYWORDS.some(k => t.includes(k))) return null;
-  // Accept if it contains a ward keyword
   if (WARD_KEYWORDS.some(k => t.includes(k))) {
     if (t.includes('control') || t.includes('vision') || t.includes('pink'))
       return { name: wardType, color: '#f87171', border: '#991b1b', r: 5.5, itemId: 2055 };
     return { name: wardType, color: '#4ade80', border: '#14532d', r: 5, itemId: 3340 };
   }
-  // Unknown type → reject
   return null;
 }
 
@@ -1426,9 +1432,9 @@ function fmtK(n) {
   return n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
 }
 
-// ¿Hay algún carácter que no sea espacio a partir de `from`? Corta apenas
-// encuentra uno, así que sobre un JSONL termina en la primera línea en vez de
-// copiar el resto del archivo como haría text.slice(from).trim().
+// Is there any non-whitespace character from `from` on? Stops at the first one,
+// so a JSONL ends on its first line instead of copying the rest of the file the
+// way text.slice(from).trim() would.
 function _hasContentFrom(text, from) {
   for (let i = from; i < text.length; i++) {
     if (text.charCodeAt(i) > 32) return true;
@@ -1571,8 +1577,8 @@ const OBJ_BARON_RESPAWN    = 360000;   // 6 min after kill
 // ═══════════════════════════════════════════════════════════════════════════
 // OBJECTIVE ENGINE — timers derived from the replay, not from patch constants
 // ═══════════════════════════════════════════════════════════════════════════
-// The JSONL announces every objective's EXACT spawn time — and, for dragons,
-// its EXACT element — through two events that the old build ignored entirely:
+// The JSONL announces every objective's exact spawn time and, for dragons, its
+// exact element, through two events:
 //
 //   queued_epic_monster_info : {monsterName:'DragonFire', spawnTime:626, position}
 //   queued_dragon_info       : {nextDragonName:'fire', nextDragonSpawnTime:626}
@@ -2026,8 +2032,7 @@ function _drawObjectiveIcons(ctx, gameTimeMs) {
         _drawObjBadge(ctx, cx + 11, cy - 11, String(st.alive), '#bef264');
       }
     } else {
-      // Empty pit — show WHAT is coming and WHEN. The old build drew nothing
-      // here, which is precisely the information a jungler plans around.
+      // Empty pit: show what is coming and when.
       const prev = objWindows
         .filter(p => p.loc === loc && p.endTime <= gameTimeMs)
         .sort((a, b) => b.endTime - a.endTime)[0];
@@ -2246,11 +2251,10 @@ function _drawAliveStructures(ctx, gameTime) {
 
   // Which structure did each destruction event refer to?
   //
-  // Matching on lane/tier alone is unreliable: nexus turrets report lane 'mid'
-  // rather than 'nexus', and the nexus itself reports no lane at all, so both
-  // used to stay standing on the map for the whole game. Every event does carry
-  // a position though, and those positions are exact, so geometry decides and
-  // the field names are only a fallback.
+  // Lane and tier alone are unreliable: nexus turrets report lane 'mid' rather
+  // than 'nexus', and the nexus itself reports no lane at all. Every event does
+  // carry an exact position, so geometry decides and the field names are only a
+  // fallback.
   const fallen = new Map();   // structure entry -> earliest destruction time
   if (t != null) {
     for (const b of replayBuildingEvents) {
@@ -2371,7 +2375,7 @@ function drawBaseMap(ctx, skipBoss = false) {
   ctx.save();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
 
-  // ── Jungle camps (solo como fallback sin JSONL) ────────────
+  // ── Jungle camps (fallback without a JSONL) ────────────────
   if (!replayJungleCamps.length) {
     for (const c of MAP_CAMPS) {
       const { cx, cy } = gameToCanvas(c.x, c.z);
@@ -2401,10 +2405,6 @@ function drawBaseMap(ctx, skipBoss = false) {
 
   ctx.restore();
 }
-
-// ── Dynamic structure drawing (alive-only, called every replay frame) ──────
-// gameTime = current ms. If null/undefined, show all (no JSONL loaded yet).
-
 
 // ── Shared metadata display helper ─────────────────────────
 function applyMetadata(metadata, fileSizeBytes) {
@@ -2575,8 +2575,7 @@ function _bossIconUrl(monsterType, monsterSubType) {
   }
   if (t.includes('baron'))                           return `${MINIMAP}/baron.png`;
   if (t.includes('herald') || t.includes('rift'))    return `${MINIMAP}/riftherald.png`;
-  // 'grub' also catches the engine's own pit id ('grubs'), which used to fall
-  // through and leave the objective with no icon anywhere.
+  // 'grub' also catches the engine's own pit id ('grubs').
   if (t.includes('grub') || t.includes('horde')) return `${MINIMAP}/grub.png`;
   return null;
 }
@@ -2585,12 +2584,11 @@ function _bossIconUrl(monsterType, monsterSubType) {
 // Matches the style of the official LoL in-game minimap icons.
 function _drawBossImgIcon(ctx, cx, cy, r, url, fallbackColor, pulseColor) {
   ctx.save();
-  const s = r * 2;       // side length
+  const s = r * 2;
   const x = cx - r;
   const y = cy - r;
-  const rad = r * 0.25;  // corner radius
+  const rad = r * 0.25;
 
-  // Pulsing glow ring behind icon
   const pulse = replayPlaying ? (Math.sin(Date.now() / 600) + 1) / 2 : 0.5;
   ctx.globalAlpha = 0.18 + pulse * 0.30;
   ctx.shadowColor  = pulseColor;
@@ -2602,11 +2600,9 @@ function _drawBossImgIcon(ctx, cx, cy, r, url, fallbackColor, pulseColor) {
   ctx.shadowBlur = 0;
   ctx.globalAlpha = 1;
 
-  // Dark backing
   ctx.fillStyle = 'rgba(0,0,0,0.75)';
   ctx.beginPath(); ctx.roundRect(x - 1.5, y - 1.5, s + 3, s + 3, rad + 1); ctx.fill();
 
-  // Image or fallback
   const img = url ? _getImg(url) : null;
   if (img && img.complete && img.naturalWidth > 0) {
     ctx.save();
@@ -2618,7 +2614,6 @@ function _drawBossImgIcon(ctx, cx, cy, r, url, fallbackColor, pulseColor) {
     ctx.beginPath(); ctx.roundRect(x, y, s, s, rad); ctx.fill();
   }
 
-  // Thin colored border
   ctx.strokeStyle = pulseColor;
   ctx.lineWidth   = 1.5;
   ctx.globalAlpha = 0.7 + pulse * 0.3;
@@ -2645,12 +2640,10 @@ function _campIconUrl(monsterType) {
   return null;
 }
 
-// Fallback color+label if image not loaded yet
-// Hardcoded respawn timers per camp type (Season 2026, in milliseconds)
+// Respawn time per camp type, in milliseconds.
 function _campRespawnMs(monsterType) {
-  // Fallbacks only - buildJungleCamps measures the real interval out of the
-  // replay whenever the file contains enough spawns to do so. The values here
-  // are the ones observed on patch 16.4, not the older 2:30 assumptions.
+  // Fallbacks only: buildJungleCamps measures the real interval from the replay
+  // when the file contains enough spawns. Values observed on patch 16.4.
   const t = (monsterType || '').toLowerCase();
   if (t.includes('blue'))                              return 300000; // 5:00
   if (t.includes('red'))                               return 300000; // 5:00
@@ -2830,7 +2823,6 @@ function _drawCampIcon(ctx, cx, cy, R, url, fb, alpha) {
       return;
     }
   }
-  // Fallback colored circle
   ctx.beginPath(); ctx.arc(cx, cy, R + 1.5, 0, Math.PI * 2);
   ctx.fillStyle = fb.border; ctx.fill();
   ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2);
@@ -2884,13 +2876,11 @@ function _drawJungleSpawns(ctx, gameTime) {
     }
   }
 
-  // Draw alive camps
   for (const c of Object.values(aliveMap)) {
     const { cx, cy } = gameToCanvas(c.x, c.z);
     _drawCampIcon(ctx, cx, cy, R, _campIconUrl(c.monsterType), _campFallback(c.monsterType), 1);
   }
 
-  // Draw dead camps (dimmed + respawn timer)
   for (const { camp: c, msLeft } of Object.values(deadMap)) {
     // Skip if this position is already shown as alive (shouldn't happen, but safety check)
     const key = (c.monsterType || '') + '|' + Math.round(c.x / 600) + '|' + Math.round(c.z / 600);
@@ -2979,13 +2969,11 @@ function _drawKillMarkers(ctx, gameTime) {
     const r = 5;
     ctx.save();
     ctx.globalAlpha = fade * 0.92;
-    // White shadow for contrast
     ctx.strokeStyle = 'rgba(255,255,255,0.55)'; ctx.lineWidth = 3;
     ctx.beginPath();
     ctx.moveTo(cx-r, cy-r); ctx.lineTo(cx+r, cy+r);
     ctx.moveTo(cx+r, cy-r); ctx.lineTo(cx-r, cy+r);
     ctx.stroke();
-    // Red X
     ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(cx-r, cy-r); ctx.lineTo(cx+r, cy+r);
@@ -3011,29 +2999,25 @@ function drawReplayFrame(idx) {
   const frame  = replayFrames[idx];
   if (!frame) return;
 
-  // Usar cache offscreen: solo reconstruye cuando cambia estado de edificios
+  // Offscreen cache: rebuilt only when the state of the buildings changes
   const _cacheKey = _buildCacheKey(frame.gameTime);
   _ensureBaseCache(_cacheKey);
   ctx.drawImage(_baseMapCache, 0, 0);
 
-  // Structures: draw only alive ones (destroyed towers simply disappear)
   _drawAliveStructures(ctx, frame.gameTime);
 
-  // Dynamic objective icons (Dragon / Voidgrub / Herald / Baron)
   _drawObjectiveIcons(ctx, frame.gameTime);
 
-  // Jungle camp spawns (neutral_minion_spawn events from JSONL)
   if (replayJungleCamps.length) _drawJungleSpawns(ctx, frame.gameTime);
 
-  // Filter participants: role filter + alive only (dead champs hidden from map)
+  // Role filter, living champions only
   const visibleParticipants = frame.participants.filter(p => {
-    if (!p.alive) return false; // dead = not shown
+    if (!p.alive) return false;
     if (!replayRoleFilter) return true;
     const r = (p.role || '').toUpperCase();
     return (r === 'UTILITY' ? 'SUPPORT' : r) === replayRoleFilter;
   });
 
-  // Trails (only alive participants)
   if (replayShowTrail) {
     const TRAIL = 45;
     for (const p of visibleParticipants) {
@@ -3057,10 +3041,8 @@ function drawReplayFrame(idx) {
     }
   }
 
-  // Active wards
   if (replayWardTimeline.length) _drawActiveWards(ctx, frame.gameTime);
 
-  // Champion icons
   const ICON = 26;
   for (const p of visibleParticipants) {
     if (!p.x || !p.z) continue;
@@ -3068,13 +3050,11 @@ function drawReplayFrame(idx) {
     const color = p.teamID === 100 ? '#4a90e2' : '#e24a4a';
     ctx.globalAlpha = p.alive ? 1 : 0.35;
 
-    // Team-colored border ring
     ctx.beginPath();
     ctx.arc(cx, cy, ICON / 2 + 2.5, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
 
-    // Champion portrait clipped to circle
     ctx.save();
     ctx.beginPath();
     ctx.arc(cx, cy, ICON / 2, 0, Math.PI * 2);
@@ -3112,7 +3092,6 @@ function drawReplayFrame(idx) {
   renderBuildPanels(frame.gameTime);
   renderGoldCurve(frame.gameTime);
 
-  // Update UI
   document.getElementById('replayTime').textContent     = fmtTime(frame.gameTime);
   document.getElementById('replayScrubber').value       = idx;
   document.getElementById('mapStat').textContent        = fmtTime(frame.gameTime);
@@ -3121,7 +3100,7 @@ function drawReplayFrame(idx) {
 function animLoop(now) {
   const dt = now - (replayLastTs || now);
   replayLastTs = now;
-  // Clamp: si el tab estuvo en background, limitar a máximo 3s de juego por tick real
+  // If the tab was in the background, advance at most 3s per real tick
   replayAccum += Math.min(dt, 3000) * replaySpeedVal;
   const FRAME_MS = 1000;
   while (replayAccum >= FRAME_MS && replayIdx < replayFrames.length - 1) {
@@ -3162,8 +3141,6 @@ function onScrub(val) {
   seekToFrame(val);
 }
 
-// ── Live Client Sync (LoL client replay → gamestats API) ────
-
 function stopReplay() {
   cancelAnimationFrame(replayAnimId);
   replayPlaying        = false;
@@ -3198,10 +3175,8 @@ function processRiotJSON(text, fileSize) {
   let objs = [];
   let skipped = 0;
 
-  // Un JSONL son muchos documentos JSON, uno por línea, así que sólo probamos
-  // el camino de documento único cuando el texto tiene una sola línea con
-  // contenido. (El JSON.parse del buffer entero falla barato, en el primer
-  // carácter inválido; lo que cuesta es lo de abajo.)
+  // A JSONL is many JSON documents, one per line, so the single-document path is
+  // only tried when the text has a single line with content.
   const nl = text.indexOf('\n');
   const multiLine = nl !== -1 && _hasContentFrom(text, nl + 1);
 
@@ -3210,17 +3185,15 @@ function processRiotJSON(text, fileSize) {
   }
 
   if (objs.length === 0) {
-    // Recorrido en una sola pasada sobre las líneas. La versión anterior hacía
-    // split + map + filter + map + filter: cinco arrays intermedios con una
-    // entrada por línea del archivo, vivos a la vez. Acá sólo se materializa una
-    // línea por vez. Medido sobre 25 MB / 60k líneas: ~1,35x más rápido.
+    // Single pass that materialises one line at a time, instead of building
+    // intermediate arrays with one entry per line of the file.
     let pos = 0;
     while (pos < text.length) {
       let end = text.indexOf('\n', pos);
       if (end === -1) end = text.length;
       let s = pos, e = end;
-      while (s < e && text.charCodeAt(s)     <= 32) s++;  // trim izquierda
-      while (e > s && text.charCodeAt(e - 1) <= 32) e--;  // trim derecha
+      while (s < e && text.charCodeAt(s)     <= 32) s++;  // trim left
+      while (e > s && text.charCodeAt(e - 1) <= 32) e--;  // trim right
       if (e > s) {
         try { objs.push(JSON.parse(text.slice(s, e))); } catch(_) { skipped++; }
       }
@@ -3228,12 +3201,11 @@ function processRiotJSON(text, fileSize) {
     }
   }
 
-  // Último recurso: un documento JSON único pero indentado en varias líneas.
-  // No entra por el camino de arriba (tiene saltos de línea) ni por el scanner
-  // (ninguna línea suelta es JSON válido), así que se prueba entero al final,
-  // cuando ya sabemos que el archivo no era un JSONL.
+  // Last resort: a single JSON document indented over several lines. No line of
+  // it is valid JSON on its own, so it is parsed whole once we know the file was
+  // not a JSONL.
   if (objs.length === 0 && multiLine) {
-    try { objs = [JSON.parse(text)]; skipped = 0; } catch(_) { /* ya se reporta abajo */ }
+    try { objs = [JSON.parse(text)]; skipped = 0; } catch(_) { /* reported below */ }
   }
 
   if (objs.length === 0) { log('✗ No se pudo parsear el archivo JSON/JSONL', 'err'); return; }
@@ -3242,7 +3214,7 @@ function processRiotJSON(text, fileSize) {
 
   const first = objs[0];
 
-  // ── Riot Esports Live Events (rfc461Schema presente) ─────────
+  // ── Riot Esports Live Events (rfc461Schema present) ──────────
   if (objs.some(o => o.rfc461Schema)) {
     try {
       processRiotLiveEvents(objs, fileSize);
@@ -3285,13 +3257,13 @@ function processRiotJSON(text, fileSize) {
   }
 
   // ── Riot Match Timeline (end_state / direct): { frameInterval, frames, participants } ──
-  // Formato: Riot API Match v5 Timeline sin wrapper "info"
+  // Riot API Match v5 Timeline without the "info" wrapper
   if (first.frameInterval !== undefined && Array.isArray(first.frames) && first.frames[0]?.participantFrames) {
     processMatchTimeline(first);
     return;
   }
 
-  // ── Fallback: ROFL metadata estándar ─────────────────────────
+  // ── Fallback: standard ROFL metadata ─────────────────────────
   log('  Falling back to standard ROFL metadata…', 'info');
   applyMetadata(first, fileSize);
 }
@@ -3375,7 +3347,6 @@ function processMatchTimeline(data) {
   log(`  Kills: ${replayKillEvents.length} | Buildings: ${replayBuildingEvents.length} | Objectives: ${replayEpicKillEvents.length}`, 'info');
   log('  ⚠ No champion names (the JSONL file is needed for those)', 'warn');
 
-  // Scrubber
   const scrubber = document.getElementById('replayScrubber');
   scrubber.max   = replayFrames.length - 1;
   scrubber.value = 0;
@@ -3537,12 +3508,10 @@ function processRiotLiveEvents(objs, fileSize) {
     .map(e => ({ gameTime: e.gameTime, x: e.position?.x ?? 0, z: e.position?.z ?? e.position?.y ?? 0, monsterType: e.monsterType, monsterSubType: e.monsterSubType ?? e.monsterSubtype ?? '' }));
 
   // ── Ward timeline ─────────────────────────────────────────────────────────
-  // ward_killed reports the WARD's position, not the killer's. That was checked
-  // against both replays: 94 of 102 and 91 of 97 kills land within 5 units of a
-  // ward that was placed earlier, control wards included. The previous build
-  // assumed the opposite for control wards and matched those by time instead,
-  // which handed kills to the wrong ward and left destroyed wards sitting on
-  // the map. One nearest-first pass now resolves every type.
+  // ward_killed reports the ward's position, not the killer's. Checked against
+  // two replays: 94 of 102 and 91 of 97 kills land within 5 units of a ward that
+  // was placed earlier, control wards included. So one nearest-first pass
+  // resolves every type.
   //
   // Lifetimes: trinket and support wards expire on their own; Control and
   // Farsight wards stay until something kills them, which the data bears out
@@ -3786,12 +3755,12 @@ function processRiotLiveEvents(objs, fileSize) {
 
   applyMetadata({ gameVersion, gameLength: gameTimeMs, statsJson: players }, fileSize || 0);
 
-  // ── Replay animado ──────────────────────────────────────────
+  // ── Animated replay ─────────────────────────────────────────
   buildReplayData(statsFrames, infoMap);
 
-  // stats_update stops a few seconds before the nexus actually falls, so the
-  // scrubber used to end before the winning play. Extend the timeline to the
-  // real game_end with a clone of the final frame.
+  // stats_update stops a few seconds before the nexus actually falls. Extend the
+  // timeline to the real game_end with a clone of the final frame, so the
+  // scrubber reaches the winning play.
   if (replayFrames.length && gameTimeMs > replayFrames[replayFrames.length - 1].gameTime + 500) {
     const last = replayFrames[replayFrames.length - 1];
     const byId = {};
@@ -3814,7 +3783,6 @@ function processRiotLiveEvents(objs, fileSize) {
   // Activate the replay straight away - the JSONL has everything it needs
   _activateReplay();
 
-  // Pre-cargar iconos de campeones
   const champNames = [...new Set(Object.values(infoMap).map(p => p.championName).filter(Boolean))];
   preloadChampionImages(champNames, gameVersion).then(() => {
     log(`✓ Loaded ${champNames.length} champion icons`, 'ok');
@@ -4081,14 +4049,46 @@ function resetUI() {
   document.getElementById('replayBar').style.display = 'none';
   replayFrames = []; replayIdx = 0;
   replayKDAEvents = []; replayInfoMap = {};
-  // Clear scoreboard content on reset
   ['liveTeam100','liveTeam200'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
   const lbEl = document.getElementById('liveKillsBlue'); if (lbEl) lbEl.textContent = '0';
   const lrEl = document.getElementById('liveKillsRed');  if (lrEl) lrEl.textContent = '0';
-  // Redraw empty map
   const ctx = document.getElementById('mapCanvas').getContext('2d');
   drawBaseMap(ctx);
   _drawAliveStructures(ctx, null);
+}
+
+// ── Item slots ──────────────────────────────────────────────
+// The file lists a player's items as: inventory (up to 6), trinket, role quest.
+// Empty slots are skipped, so the trinket marks where the inventory ends. Once
+// the bot lane quest is done, its slot holds the boots instead of the quest.
+const TRINKET_IDS = new Set([3330, 3340, 3363, 3364, 3513]);
+const QUEST_IDS   = new Set([1200, 1201, 1202, 1203, 1204, 1205, 1206, 1207, 1208, 1209, 1221, 1222]);
+
+function _splitItems(items) {
+  const inv = [...(items || [])];
+  let trinket = null, quest = null;
+  const ti = inv.findIndex(id => TRINKET_IDS.has(id));
+  const qi = inv.findIndex(id => QUEST_IDS.has(id));
+  if (qi !== -1)                               quest = inv[qi];
+  else if (ti !== -1 && ti === inv.length - 2) quest = inv[ti + 1];
+  if (ti !== -1) trinket = inv[ti];
+  if (quest   != null) inv.splice(inv.lastIndexOf(quest), 1);
+  if (trinket != null) inv.splice(inv.indexOf(trinket), 1);
+  return { inv, trinket, quest };
+}
+
+// Two rows of three items, with the trinket and the quest in a fourth column
+function _itemSlotsHtml(items, ddVer) {
+  const { inv, trinket, quest } = _splitItems(items);
+  const slot = (id, cls = '', title = '') => {
+    const tip = title ? ' title="' + title + '"' : '';
+    if (!id) return '<div class="lp-item-empty' + cls + '"' + tip + '></div>';
+    return '<img class="lp-item' + cls + '"' + tip +
+      ' src="https://ddragon.leagueoflegends.com/cdn/' + ddVer + '/img/item/' + id + '.png"' +
+      ' onerror="this.removeAttribute(\'src\')">';
+  };
+  return slot(inv[0]) + slot(inv[1]) + slot(inv[2]) + slot(trinket, ' lp-trinket', 'Trinket') +
+         slot(inv[3]) + slot(inv[4]) + slot(inv[5]) + slot(quest, ' lp-quest', 'Role quest');
 }
 
 // ── Live scoreboard ─────────────────────────────────────────
@@ -4100,9 +4100,6 @@ function initLiveScores(infoMap) {
   const verParts = (gameVersion || '14.1').split('.');
   const ddVer = (verParts[0] || '14') + '.' + (verParts[1] || '1') + '.1';
   const dd = 'https://ddragon.leagueoflegends.com/cdn/' + ddVer;
-
-  // Empty item slots HTML (6 slots in 3x2 grid)
-  const emptyItems = Array(6).fill('<div class="lp-item-empty"></div>').join('');
 
   Object.entries(infoMap).sort(([a], [b]) => +a - +b).forEach(([pid, info]) => {
     const containerId = info.teamID === 100 ? 'liveTeam100' : 'liveTeam200';
@@ -4138,7 +4135,6 @@ function initLiveScores(infoMap) {
           '<span class="lp-cd" id="lcd2_' + pid + '"></span>' +
         '</div>' +
       '</div>' +
-      // Name + stats
       '<div class="lp-info">' +
         '<div class="lp-nameline">' +
           '<span class="lp-name">' + displayName + '</span>' +
@@ -4152,7 +4148,7 @@ function initLiveScores(infoMap) {
         '</div>' +
       '</div>' +
       // Items grid (always far right)
-      '<div class="lp-items-wrap" id="litems_' + pid + '">' + emptyItems + '</div>';
+      '<div class="lp-items-wrap" id="litems_' + pid + '">' + _itemSlotsHtml([], ddVer) + '</div>';
     container.appendChild(div);
   });
 }
@@ -4372,7 +4368,7 @@ function renderGoldCurve(t) {
   ctx.restore();
 }
 
-// ── Event feed ─────────────────────────────────────────────────────────────
+// ── Gold canvas sizing ─────────────────────────────────────────────────
 // The gold canvas is laid out fluidly, so its backing store has to follow the
 // panel width (and the device pixel ratio) or the curve renders blurry.
 function fitGoldCanvas() {
@@ -4390,9 +4386,6 @@ function fitGoldCanvas() {
 }
 window.addEventListener('resize', fitGoldCanvas);
 
-// ── Vision & jungle analysis ───────────────────────────────────────────────
-// Everything here is cumulative-to-now, so scrubbing back gives you the state
-// at that moment rather than the end-of-game totals.
 // ── Build order ─────────────────────────────────────────────────
 // item_purchased gives the whole path with timestamps; item_undo cancels the
 // most recent purchase of that item, so it has to be replayed in order.
@@ -4669,7 +4662,7 @@ function renderLiveScores(frame) {
       if (goldEl.textContent !== txt) goldEl.textContent = txt;
     }
 
-    // Items: rebuild 3×2 grid when item list changes
+    // Items: rebuild the slots when the item list changes
     const itemsEl = document.getElementById('litems_' + pid);
     if (itemsEl && p.items) {
       const key = (p.items || []).join(',');
@@ -4677,12 +4670,7 @@ function renderLiveScores(frame) {
         itemsEl.dataset.key = key;
         const verParts = (gameVersion || '14.1').split('.');
         const ddVer = (verParts[0] || '14') + '.' + (verParts[1] || '1') + '.1';
-        const slots = [...(p.items || [])];
-        while (slots.length < 6) slots.push(null);
-        itemsEl.innerHTML = slots.slice(0, 6).map(id =>
-          id ? '<img class="lp-item" src="https://ddragon.leagueoflegends.com/cdn/' + ddVer + '/img/item/' + id + '.png" onerror="this.outerHTML=\'<div class=lp-item-empty></div>\'">'
-             : '<div class="lp-item-empty"></div>'
-        ).join('');
+        itemsEl.innerHTML = _itemSlotsHtml(p.items, ddVer);
       }
     }
   }
@@ -4819,7 +4807,7 @@ function _wardAt(cx, cy) {
       document.getElementById('tipSub').textContent  = tip.sub || '';
       document.getElementById('tipSub').style.display = tip.sub ? '' : 'none';
       tooltip.style.borderColor = tip.color + '80';
-      // Ajustar posición para no salirse de pantalla
+      // Keep the tooltip inside the screen
       const tw = 160, th = 50;
       const vw = window.innerWidth, vh = window.innerHeight;
       let tx = clientX + 14, ty = clientY - 10;
@@ -4850,7 +4838,7 @@ function _wardAt(cx, cy) {
     e.preventDefault();
     const t = e.touches[0];
     _showTip(t.clientX, t.clientY);
-    // Auto-ocultar después de 2.5s
+    // Hide after 2.5s
     clearTimeout(_touchTimer);
     _touchTimer = setTimeout(() => { tooltip.style.display = 'none'; }, 2500);
   }, { passive: false });
@@ -4869,7 +4857,6 @@ function _wardAt(cx, cy) {
 
 // ── Runes tab ───────────────────────────────────────────────
 function showRunes() {
-  // Update tab buttons
   document.getElementById('btn100').className   = 'team-btn';
   document.getElementById('btn200').className   = 'team-btn';
   document.getElementById('btnRunes').className = 'tab-btn active';
@@ -4949,11 +4936,9 @@ function _setupDZ(zoneId, handler) {
 _setupDZ('dropZoneJSONL', handleJSONL);
 _setupDZ('dropWrap', handleJSONL);
 
-// Click on compact drop zone to open file picker
 document.getElementById('dropZoneJSONL').addEventListener('click', e => {
   if (e.target.tagName !== 'LABEL' && e.target.tagName !== 'INPUT') document.getElementById('fileJSONL').click();
 });
-// Click anywhere on the initial drop screen to open file picker
 document.getElementById('dropWrap').addEventListener('click', e => {
   if (e.target.tagName !== 'LABEL' && e.target.tagName !== 'INPUT') document.getElementById('fileJSONL').click();
 });
